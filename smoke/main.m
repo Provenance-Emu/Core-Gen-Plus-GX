@@ -104,7 +104,7 @@ int main(void) {
     if (!m3u) {
         return 5;
     }
-    fputs("# comment line\nsmoke.md\n", m3u);
+    fputs("\n# comment line\r\nsmoke.md\n", m3u);
     fclose(m3u);
 
     int result = !boot(rom) ? 6 : !boot(playlist) ? 7 : 0;
