@@ -1,2 +1,60 @@
 # Core-Gen-Plus-GX
-Sega Genesis (CD) / Master System / Game Gear / SG-1000
+
+Static [Genesis Plus GX](https://github.com/ekeeke/Genesis-Plus-GX) engine for
+Apple platforms, built for [Provenance](https://provenance-emu.com), the
+multi-system emulator for iPhone, iPad and Apple TV
+([App Store](https://apps.apple.com/us/app/provenance-app/id1596862805),
+[source](https://github.com/Provenance-Emu/Provenance)). It plays Mega Drive /
+Genesis, Sega CD / Mega CD, Master System, Game Gear and SG-1000 games.
+
+Provenance's Swift and Objective-C wrappers live in the Provenance repository.
+This repository builds only the emulator engine.
+
+## Use
+
+Add `https://github.com/Provenance-Emu/Core-Gen-Plus-GX.git` at an exact
+version and depend on the `libgenesisplus` product. The module exports the
+libretro API and the engine headers Provenance's bridge reads
+(`shared.h` and what it includes). `genesisplus_config.h` holds the build
+defines; it is part of the module, so consumers see the same structure layouts
+as the engine.
+
+| Platform | Minimum OS | Architectures |
+| --- | --- | --- |
+| iOS | 17 | arm64 device, arm64 and x86_64 simulator |
+| tvOS | 17 | arm64 device, arm64 and x86_64 simulator |
+| macOS | 14 | arm64 and x86_64 |
+| Mac Catalyst | 17 | arm64 and x86_64 |
+| visionOS | 1 | arm64 device and simulator |
+| watchOS | 9 | arm64_32 device, arm64 and x86_64 simulator |
+
+## Layout
+
+- `Genesis-Plus-GX/`: submodule, Provenance's fork of the engine, pinned in
+  `engine.json`.
+- `provenance/`: the libretro front end Provenance maintains (`libretro.c`,
+  `osd.h`) and the build configuration header.
+- `engine.json`: source allowlist, compiler flags, exported headers.
+- `smoke/main.m`: test program. It boots a generated Mega Drive ROM through the
+  libretro API, directly and through an M3U playlist, and checks frames come
+  out.
+
+## Build and release
+
+The build and release tooling is shared with
+[Core-Stella](https://github.com/Provenance-Emu/Core-Stella), at the commit
+pinned in `.github/workflows/package.yml`.
+
+1. Update the submodule and `engine.json` together.
+2. **Package XCFramework** builds every slice, links the test program for every
+   architecture, runs it on macOS, and runs it again as a SwiftPM consumer.
+   Download the `xcframework` artifact.
+3. Point `Package.swift` at the new versioned URL and checksum, commit, and
+   push the version tag.
+4. Run Core-Stella's `scripts/publish-binary.sh Provenance-Emu/Core-Gen-Plus-GX
+   TAG ARTIFACT_DIRECTORY` to publish the release.
+
+## License
+
+Genesis Plus GX is distributed under its own non-commercial license; see
+`Genesis-Plus-GX/LICENSE.txt`, which also ships inside the XCFramework.
