@@ -36,8 +36,14 @@ as the engine.
   `osd.h`) and the build configuration header.
 - `engine.json`: source allowlist, compiler flags, exported headers.
 - `smoke/main.m`: test program. It boots a generated Mega Drive ROM through the
-  libretro API, directly and through an M3U playlist, and checks frames come
-  out.
+  libretro API, directly and through relative and absolute M3U playlists. It
+  checks the pixel format and row pitch of every frame, that untouched backup
+  RAM reports nothing to save, and that editing the disc list keeps a valid
+  selection.
+
+The engine's settings are the `config` global, which the host sets before
+loading a game. The libretro core options are not advertised, because this
+build doesn't read them.
 
 ## Build and release
 

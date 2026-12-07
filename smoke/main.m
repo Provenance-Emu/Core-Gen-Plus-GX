@@ -7,11 +7,20 @@
 #include <string.h>
 #include <unistd.h>
 
+// Consumers must see the engine's build configuration through the headers alone,
+// or their view of structures such as t_config differs from the library's.
+#if !defined(HAVE_YM3438_CORE) || !defined(HAVE_OPLL_CORE) || !defined(USE_32BPP_RENDERING)
+#error "genesisplus_config.h did not reach the consumer through the engine headers"
+#endif
+
 // Boots a generated Mega Drive ROM through the libretro API, directly and through an M3U
 // playlist, and checks that frames come out. Provenance's bridge also reads the engine's
 // globals through these headers, so the test touches them too.
 
 static unsigned frames;
+static size_t bad_pitches;
+static int pixel_format = -1;
+static struct retro_disk_control_callback disks;
 static char directory[] = "/tmp/genesisplus-smoke-XXXXXX";
 
 static bool environment(unsigned command, void *data) {
@@ -21,6 +30,10 @@ static bool environment(unsigned command, void *data) {
         *(const char **)data = directory;
         return true;
     case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:
+        pixel_format = *(const enum retro_pixel_format *)data;
+        return pixel_format == RETRO_PIXEL_FORMAT_XRGB8888;
+    case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE:
+        disks = *(const struct retro_disk_control_callback *)data;
         return true;
     default:
         return false;
@@ -30,6 +43,10 @@ static bool environment(unsigned command, void *data) {
 static void video(const void *data, unsigned width, unsigned height, size_t pitch) {
     if (data && width && height && pitch) {
         frames++;
+        // The engine renders 32-bit pixels into a buffer bitmap.pitch bytes wide.
+        if (pitch != (size_t)bitmap.pitch || width * sizeof(uint32_t) > pitch) {
+            bad_pitches++;
+        }
     }
 }
 static void audio(int16_t left, int16_t right) {}
@@ -48,6 +65,9 @@ static int write_rom(const char *path) {
     memcpy(rom, vectors, sizeof vectors);
     memcpy(rom + 0x100, "SEGA MEGA DRIVE ", 16);
     memcpy(rom + 0x1F0, "JUE", 3);
+    // Backup RAM declared at $200001-$20FFFF, odd bytes.
+    const unsigned char backup_ram[] = {'R', 'A', 0xF8, 0x20, 0x00, 0x20, 0x00, 0x01, 0x00, 0x20, 0xFF, 0xFF};
+    memcpy(rom + 0x1B0, backup_ram, sizeof backup_ram);
     rom[0x200] = 0x60; // bra.s *
     rom[0x201] = 0xFE;
     FILE *file = fopen(path, "wb");
@@ -59,6 +79,36 @@ static int write_rom(const char *path) {
     return written;
 }
 
+// The disc callbacks only act on Mega-CD, so the playlist's cartridge stands in for one.
+static int edit_disc_list(void) {
+    int hardware = system_hw;
+    system_hw = SYSTEM_MCD;
+    struct retro_game_info pathless = {0};
+    int ok = disks.get_num_images() == 3 &&
+        // a failed replacement keeps the entry
+        !disks.replace_image_index(1, &pathless) && disks.get_num_images() == 3 &&
+        // removing an entry before the last one closes the gap and returns
+        disks.replace_image_index(1, NULL) && disks.get_num_images() == 2 &&
+        // removing the selected entry leaves no disc selected
+        disks.replace_image_index(0, NULL) && disks.get_num_images() == 1 &&
+        disks.get_image_index() == disks.get_num_images();
+    system_hw = hardware;
+    return ok;
+}
+
+static int boot_with_discs(const char *path) {
+    struct retro_game_info game = {.path = path};
+    retro_init();
+    if (!retro_load_game(&game)) {
+        retro_deinit();
+        return 0;
+    }
+    int ok = edit_disc_list();
+    retro_unload_game();
+    retro_deinit();
+    return ok;
+}
+
 static int boot(const char *path) {
     struct retro_game_info game = {.path = path};
     retro_init();
@@ -67,12 +117,17 @@ static int boot(const char *path) {
         return 0;
     }
     frames = 0;
+    bad_pitches = 0;
     for (int i = 0; i < 10; i++) {
         retro_run();
     }
+    // Backup RAM the game never wrote has nothing to save.
+    size_t unsaved = sram.on ? retro_get_memory_size(RETRO_MEMORY_SAVE_RAM) : 0;
+    int sram_declared = sram.on;
     retro_unload_game();
     retro_deinit();
-    return frames == 10;
+    return frames == 10 && bad_pitches == 0 && pixel_format == RETRO_PIXEL_FORMAT_XRGB8888 &&
+        sram_declared && unsaved == 0;
 }
 
 int main(void) {
@@ -94,9 +149,11 @@ int main(void) {
     retro_set_input_poll(poll);
     retro_set_input_state(state);
 
-    char rom[256], playlist[256];
+    char rom[256], playlist[256], absolute_playlist[256], disc_playlist[256];
     snprintf(rom, sizeof rom, "%s/smoke.md", directory);
     snprintf(playlist, sizeof playlist, "%s/smoke.m3u", directory);
+    snprintf(absolute_playlist, sizeof absolute_playlist, "%s/absolute.m3u", directory);
+    snprintf(disc_playlist, sizeof disc_playlist, "%s/discs.m3u", directory);
     if (!write_rom(rom)) {
         return 4;
     }
@@ -107,12 +164,33 @@ int main(void) {
     fputs("\n# comment line\r\nsmoke.md\n", m3u);
     fclose(m3u);
 
-    int result = !boot(rom) ? 6 : !boot(playlist) ? 7 : 0;
+    // An entry too long to read is skipped whole, and an absolute entry is used as written.
+    m3u = fopen(absolute_playlist, "w");
+    if (!m3u) {
+        return 8;
+    }
+    for (int i = 0; i < 5000; i++) {
+        fputc('x', m3u);
+    }
+    fprintf(m3u, "\n%s\n", rom);
+    fclose(m3u);
+
+    m3u = fopen(disc_playlist, "w");
+    if (!m3u) {
+        return 10;
+    }
+    fputs("smoke.md\nsecond.cue\nthird.cue\n", m3u);
+    fclose(m3u);
+
+    int result = !boot(rom) ? 6 : !boot(playlist) ? 7 : !boot(absolute_playlist) ? 9 :
+        !boot_with_discs(disc_playlist) ? 11 : 0;
+    unlink(disc_playlist);
+    unlink(absolute_playlist);
     unlink(playlist);
     unlink(rom);
     rmdir(directory);
     if (result == 0) {
-        printf("Booted the generated ROM directly and through an M3U playlist\n");
+        printf("Booted the generated ROM directly and through relative and absolute M3U playlists, and edited the disc list\n");
     }
     return result;
 }
