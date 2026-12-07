@@ -83,15 +83,21 @@ static int write_rom(const char *path) {
 static int edit_disc_list(void) {
     int hardware = system_hw;
     system_hw = SYSTEM_MCD;
+    cdd.loaded = 1; // the first entry counts as the inserted disc
     struct retro_game_info pathless = {0};
-    int ok = disks.get_num_images() == 3 &&
+    struct retro_game_info missing = {.path = "/nonexistent/disc.cue"};
+    int ok = disks.get_num_images() == 3 && disks.get_image_index() == 0 &&
         // a failed replacement keeps the entry
         !disks.replace_image_index(1, &pathless) && disks.get_num_images() == 3 &&
-        // removing an entry before the last one closes the gap and returns
+        // removing an entry before the last one closes the gap and keeps the selection
         disks.replace_image_index(1, NULL) && disks.get_num_images() == 2 &&
+        disks.get_image_index() == 0 && cdd.loaded &&
         // removing the selected entry leaves no disc selected
         disks.replace_image_index(0, NULL) && disks.get_num_images() == 1 &&
-        disks.get_image_index() == disks.get_num_images();
+        !cdd.loaded && disks.get_image_index() == disks.get_num_images() &&
+        // a slot added and filled afterwards is not inserted until it is selected
+        disks.add_image_index() && disks.replace_image_index(1, &missing) &&
+        disks.get_num_images() == 2 && !cdd.loaded;
     system_hw = hardware;
     return ok;
 }
@@ -107,6 +113,19 @@ static int boot_with_discs(const char *path) {
     retro_unload_game();
     retro_deinit();
     return ok;
+}
+
+static unsigned count_discs(const char *path) {
+    struct retro_game_info game = {.path = path};
+    retro_init();
+    if (!retro_load_game(&game)) {
+        retro_deinit();
+        return 0;
+    }
+    unsigned count = disks.get_num_images();
+    retro_unload_game();
+    retro_deinit();
+    return count;
 }
 
 static int boot(const char *path) {
@@ -149,11 +168,12 @@ int main(void) {
     retro_set_input_poll(poll);
     retro_set_input_state(state);
 
-    char rom[256], playlist[256], absolute_playlist[256], disc_playlist[256];
+    char rom[256], playlist[256], absolute_playlist[256], disc_playlist[256], exact_playlist[256];
     snprintf(rom, sizeof rom, "%s/smoke.md", directory);
     snprintf(playlist, sizeof playlist, "%s/smoke.m3u", directory);
     snprintf(absolute_playlist, sizeof absolute_playlist, "%s/absolute.m3u", directory);
     snprintf(disc_playlist, sizeof disc_playlist, "%s/discs.m3u", directory);
+    snprintf(exact_playlist, sizeof exact_playlist, "%s/exact.m3u", directory);
     if (!write_rom(rom)) {
         return 4;
     }
@@ -175,6 +195,19 @@ int main(void) {
     fprintf(m3u, "\n%s\n", rom);
     fclose(m3u);
 
+    // A last entry that exactly fills the line buffer, with no newline, is kept. It is never
+    // opened: Darwin refuses paths longer than 1024 bytes.
+    enum { line_buffer = 4096 };
+    char exact[line_buffer];
+    memset(exact, 'x', line_buffer - 1);
+    exact[line_buffer - 1] = 0;
+    m3u = fopen(exact_playlist, "w");
+    if (!m3u) {
+        return 12;
+    }
+    fprintf(m3u, "smoke.md\n%s", exact);
+    fclose(m3u);
+
     m3u = fopen(disc_playlist, "w");
     if (!m3u) {
         return 10;
@@ -183,7 +216,8 @@ int main(void) {
     fclose(m3u);
 
     int result = !boot(rom) ? 6 : !boot(playlist) ? 7 : !boot(absolute_playlist) ? 9 :
-        !boot_with_discs(disc_playlist) ? 11 : 0;
+        !boot_with_discs(disc_playlist) ? 11 : count_discs(exact_playlist) != 2 ? 13 : 0;
+    unlink(exact_playlist);
     unlink(disc_playlist);
     unlink(absolute_playlist);
     unlink(playlist);

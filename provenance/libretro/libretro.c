@@ -1937,7 +1937,8 @@ static bool disk_replace_image_index(unsigned index, const struct retro_game_inf
     free(disk_info[index]);
     disk_info[index] = path;
 
-    if (index == disk_index)
+    /* reload only the disc that is actually inserted */
+    if (index == disk_index && cdd.loaded)
       return disk_set_image_index(index);
 
     return true;
@@ -2418,13 +2419,17 @@ bool retro_load_game(const struct retro_game_info *info)
          {
             len = strlen(linebuf);
 
-            /* reject an entry too long for the buffer instead of splitting it */
-            if (len == (int)sizeof(linebuf) - 1 && linebuf[len-1] != '\n' && !feof(fd))
+            /* a full buffer without a newline: the entry fits only if the line ends right here */
+            if (len == (int)sizeof(linebuf) - 1 && linebuf[len-1] != '\n')
             {
-               int c;
-               while ((c = fgetc(fd)) != EOF && c != '\n');
-               fprintf(stderr, "Skipping M3U entry longer than %d characters\n", (int)sizeof(linebuf) - 2);
-               continue;
+               int c = fgetc(fd);
+               if (c != EOF && c != '\n')
+               {
+                  /* reject an entry too long for the buffer instead of splitting it */
+                  while ((c = fgetc(fd)) != EOF && c != '\n');
+                  fprintf(stderr, "Skipping M3U entry longer than %d characters\n", (int)sizeof(linebuf) - 1);
+                  continue;
+               }
             }
 
             /* skip commented lines */
