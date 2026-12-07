@@ -1,0 +1,15 @@
+name: Package XCFramework
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: Provenance-Emu/Core-Stella/.github/workflows/build-core.yml@7155ca87118520ca172b6442e4b11a4e4b39539a
+    with:
+      tooling-ref: 7155ca87118520ca172b6442e4b11a4e4b39539a
