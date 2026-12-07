@@ -549,16 +549,23 @@ static void draw_cursor(int16_t x, int16_t y, cursor_pixel_t color)
    cursor_pixel_t *ptr;
    int stride = bitmap.pitch / sizeof(cursor_pixel_t);
 
-   /* default crosshair dimension */
-   int x_start = x - 3;
-   int x_end  = x + 3;
-   int y_start = y - 3;
-   int y_end = y + 3;
+   int x_start, x_end, y_start, y_end;
 
    /* off-screen? */
-   if (x < -bitmap.viewport.x || x >= (bitmap.viewport.w + bitmap.viewport.x) ||
-       y < -bitmap.viewport.y || y >= (bitmap.viewport.h + bitmap.viewport.y))
+   if (x < 0 && y < 0)
       return;
+
+   /* keep the center on the last drawable pixel so edge aims still show the crosshair */
+   if (x < -bitmap.viewport.x) x = -bitmap.viewport.x;
+   if (x >= (bitmap.viewport.w + bitmap.viewport.x)) x = bitmap.viewport.w + bitmap.viewport.x - 1;
+   if (y < -bitmap.viewport.y) y = -bitmap.viewport.y;
+   if (y >= (bitmap.viewport.h + bitmap.viewport.y)) y = bitmap.viewport.h + bitmap.viewport.y - 1;
+
+   /* default crosshair dimension */
+   x_start = x - 3;
+   x_end   = x + 3;
+   y_start = y - 3;
+   y_end   = y + 3;
 
    /* crosshair center position */
    ptr = (cursor_pixel_t *)bitmap.data + ((bitmap.viewport.y + y) * stride) + x + bitmap.viewport.x;
