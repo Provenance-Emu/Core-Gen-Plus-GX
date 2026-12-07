@@ -169,12 +169,14 @@ int main(void) {
     retro_set_input_poll(poll);
     retro_set_input_state(state);
 
-    char rom[256], playlist[256], absolute_playlist[256], disc_playlist[256], exact_playlist[256];
+    char rom[256], playlist[256], absolute_playlist[256], disc_playlist[256], exact_playlist[256],
+        crlf_playlist[256];
     snprintf(rom, sizeof rom, "%s/smoke.md", directory);
     snprintf(playlist, sizeof playlist, "%s/smoke.m3u", directory);
     snprintf(absolute_playlist, sizeof absolute_playlist, "%s/absolute.m3u", directory);
     snprintf(disc_playlist, sizeof disc_playlist, "%s/discs.m3u", directory);
     snprintf(exact_playlist, sizeof exact_playlist, "%s/exact.m3u", directory);
+    snprintf(crlf_playlist, sizeof crlf_playlist, "%s/crlf.m3u", directory);
     if (!write_rom(rom)) {
         return 4;
     }
@@ -208,6 +210,13 @@ int main(void) {
     }
     fprintf(m3u, "smoke.md\n%s", exact);
     fclose(m3u);
+    // The same entry ending in CRLF is kept too.
+    m3u = fopen(crlf_playlist, "w");
+    if (!m3u) {
+        return 14;
+    }
+    fprintf(m3u, "smoke.md\r\n%s\r\n", exact);
+    fclose(m3u);
 
     m3u = fopen(disc_playlist, "w");
     if (!m3u) {
@@ -217,7 +226,9 @@ int main(void) {
     fclose(m3u);
 
     int result = !boot(rom) ? 6 : !boot(playlist) ? 7 : !boot(absolute_playlist) ? 9 :
-        !boot_with_discs(disc_playlist) ? 11 : count_discs(exact_playlist) != 2 ? 13 : 0;
+        !boot_with_discs(disc_playlist) ? 11 : count_discs(exact_playlist) != 2 ? 13 :
+        count_discs(crlf_playlist) != 2 ? 15 : 0;
+    unlink(crlf_playlist);
     unlink(exact_playlist);
     unlink(disc_playlist);
     unlink(absolute_playlist);

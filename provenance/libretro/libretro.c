@@ -2414,6 +2414,8 @@ bool retro_load_game(const struct retro_game_info *info)
             if (len == (int)sizeof(linebuf) - 1 && linebuf[len-1] != '\n')
             {
                int c = fgetc(fd);
+               if (c == '\r')
+                  c = fgetc(fd);
                if (c != EOF && c != '\n')
                {
                   /* reject an entry too long for the buffer instead of splitting it */
