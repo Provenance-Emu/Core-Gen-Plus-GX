@@ -1890,7 +1890,8 @@ static bool disk_set_image_index(unsigned int index)
 
   if (index >= disk_count)
   {
-    cdd.loaded = 0;
+    /* no disc selected: close the inserted one's files */
+    cdd_unload();
     return true;
   }
 
@@ -1953,8 +1954,8 @@ static bool disk_replace_image_index(unsigned index, const struct retro_game_inf
     disk_index--;
   else if (index == disk_index)
   {
-    /* the selected disc is gone: leave the tray empty */
-    cdd.loaded = 0;
+    /* the selected disc is gone: close its files and leave the tray empty */
+    cdd_unload();
     if (cdd.status != CD_OPEN)
       cdd.status = NO_DISC;
     disk_index = disk_count;
@@ -2284,7 +2285,8 @@ void retro_cheat_set(unsigned index, bool enabled, const char *code)
 static bool m3u_path_is_absolute(const char *path)
 {
 #if defined(_WIN32)
-   if (path[0] && path[1] == ':')
+   /* "C:\\dir" is absolute; "C:disc.cue" is relative to that drive's current directory */
+   if (path[0] && path[1] == ':' && (path[2] == '\\' || path[2] == '/'))
       return true;
    if (path[0] == '\\')
       return true;
