@@ -185,8 +185,8 @@
     ],
     "libgenesisplus/types.h": [
       [
-        "#define _TYPES_H_\n",
-        "#define _TYPES_H_\n\n#include \"genesisplus_config.h\"\n"
+        "#define _TYPES_H_",
+        "#define _TYPES_H_\n#include \"genesisplus_config.h\""
       ]
     ]
   },
