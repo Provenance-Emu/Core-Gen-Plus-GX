@@ -41,6 +41,10 @@ as the engine.
   reports its full size rather than the system RAM's, and that editing the disc list keeps a valid
   selection.
 
+Hosts must accept `RETRO_ENVIRONMENT_SET_PIXEL_FORMAT` with XRGB8888: the
+engine renders 32-bit pixels, and `retro_load_game` fails rather than hand out
+frames the host would misread. Provenance's bridge accepts it.
+
 The engine's settings are the `config` global, which the host sets before
 loading a game. The libretro core options are not advertised, because this
 build doesn't read them.
