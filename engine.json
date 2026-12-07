@@ -106,6 +106,7 @@
   ],
   "headers": {
     "provenance/include/genesisplus_config.h": "libgenesisplus/genesisplus_config.h",
+    "Genesis-Plus-GX/core/shared.h": "libgenesisplus/shared.h",
     "Genesis-Plus-GX/core/cart_hw/areplay.h": "libgenesisplus/areplay.h",
     "Genesis-Plus-GX/core/cart_hw/ggenie.h": "libgenesisplus/ggenie.h",
     "Genesis-Plus-GX/core/cart_hw/md_cart.h": "libgenesisplus/md_cart.h",
@@ -136,7 +137,6 @@
     "Genesis-Plus-GX/core/ntsc/md_ntsc_config.h": "libgenesisplus/md_ntsc_config.h",
     "Genesis-Plus-GX/core/ntsc/sms_ntsc.h": "libgenesisplus/sms_ntsc.h",
     "Genesis-Plus-GX/core/ntsc/sms_ntsc_config.h": "libgenesisplus/sms_ntsc_config.h",
-    "Genesis-Plus-GX/core/shared.h": "libgenesisplus/shared.h",
     "Genesis-Plus-GX/core/sound/blip_buf.h": "libgenesisplus/blip_buf.h",
     "Genesis-Plus-GX/core/sound/opll.h": "libgenesisplus/opll.h",
     "Genesis-Plus-GX/core/sound/psg.h": "libgenesisplus/psg.h",
