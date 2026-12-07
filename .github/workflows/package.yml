@@ -27,10 +27,10 @@ jobs:
   release:
     needs: package
     if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/master') || inputs.version != '' }}
-    uses: Provenance-Emu/Core-Stella/.github/workflows/release-core.yml@e7d21984c858ae55c16d3a575964204b77c2074c
+    uses: Provenance-Emu/Core-Stella/.github/workflows/release-core.yml@a9b24699ae27db525e6571e15a2c4fba917bcf73
     permissions:
       contents: write
     with:
-      tooling-ref: e7d21984c858ae55c16d3a575964204b77c2074c
+      tooling-ref: a9b24699ae27db525e6571e15a2c4fba917bcf73
       version: ${{ inputs.version }}
       settle-minutes: 5
