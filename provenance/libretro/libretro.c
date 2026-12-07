@@ -533,17 +533,15 @@ void osd_input_update(void)
   }
 }
 
-#ifdef USE_32BPP_RENDERING
+/* genesisplus_config.h selects 32-bit rendering; the pixel format negotiation
+ * and the cursor colours below assume it. */
+#ifndef USE_32BPP_RENDERING
+#error "This front end only supports USE_32BPP_RENDERING"
+#endif
 typedef uint32_t cursor_pixel_t;
 #define CURSOR_WHITE 0xffffff
 #define CURSOR_BLUE  0x0000ff
 #define CURSOR_RED   0xff0000
-#else
-typedef uint16_t cursor_pixel_t;
-#define CURSOR_WHITE 0xffff
-#define CURSOR_BLUE  0x001f
-#define CURSOR_RED   0xf800
-#endif
 
 static void draw_cursor(int16_t x, int16_t y, cursor_pixel_t color)
 {
@@ -2316,15 +2314,6 @@ bool retro_load_game(const struct retro_game_info *info)
       if (!environ_cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format))
       {
          fprintf(stderr, "Frontend does not support XRGB8888, which this build renders.\n");
-         return false;
-      }
-   }
-#else
-   {
-      enum retro_pixel_format format = RETRO_PIXEL_FORMAT_RGB565;
-      if (!environ_cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format))
-      {
-         fprintf(stderr, "Frontend does not support RGB565, which this build renders.\n");
          return false;
       }
    }
