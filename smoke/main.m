@@ -83,7 +83,8 @@ static int write_rom(const char *path) {
 static int edit_disc_list(void) {
     int hardware = system_hw;
     system_hw = SYSTEM_MCD;
-    cdd.loaded = 1; // the first entry counts as the inserted disc
+    cdd.loaded = 1; // the first entry counts as the inserted disc, tray closed
+    cdd.status = CD_STOP;
     struct retro_game_info pathless = {0};
     struct retro_game_info missing = {.path = "/nonexistent/disc.cue"};
     int ok = disks.get_num_images() == 3 && disks.get_image_index() == 0 &&
@@ -94,7 +95,7 @@ static int edit_disc_list(void) {
         disks.get_image_index() == 0 && cdd.loaded &&
         // removing the selected entry leaves no disc selected
         disks.replace_image_index(0, NULL) && disks.get_num_images() == 1 &&
-        !cdd.loaded && disks.get_image_index() == disks.get_num_images() &&
+        !cdd.loaded && cdd.status == NO_DISC && disks.get_image_index() == disks.get_num_images() &&
         // a slot added and filled afterwards is not inserted until it is selected
         disks.add_image_index() && disks.replace_image_index(1, &missing) &&
         disks.get_num_images() == 2 && !cdd.loaded;

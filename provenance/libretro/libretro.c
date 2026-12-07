@@ -1957,6 +1957,8 @@ static bool disk_replace_image_index(unsigned index, const struct retro_game_inf
   {
     /* the selected disc is gone: leave the tray empty */
     cdd.loaded = 0;
+    if (cdd.status != CD_OPEN)
+      cdd.status = NO_DISC;
     disk_index = disk_count;
   }
 
