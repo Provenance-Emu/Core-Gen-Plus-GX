@@ -121,13 +121,13 @@ static int boot(const char *path) {
     for (int i = 0; i < 10; i++) {
         retro_run();
     }
-    // Backup RAM the game never wrote has nothing to save.
+    // Backup RAM that is all 0xff reports its full size: an erased save must still be written.
     size_t unsaved = sram.on ? retro_get_memory_size(RETRO_MEMORY_SAVE_RAM) : 0;
     int sram_declared = sram.on;
     retro_unload_game();
     retro_deinit();
     return frames == 10 && bad_pitches == 0 && pixel_format == RETRO_PIXEL_FORMAT_XRGB8888 &&
-        sram_declared && unsaved == 0;
+        sram_declared && unsaved == 0x10000;
 }
 
 int main(void) {

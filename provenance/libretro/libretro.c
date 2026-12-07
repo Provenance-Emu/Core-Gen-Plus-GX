@@ -2643,8 +2643,8 @@ size_t retro_get_memory_size(unsigned id)
           }
         }
 
-        /* nothing modified: nothing to save */
-        return 0;
+        /* all 0xff: either untouched or erased by the game, which must still be saved */
+        return 0x10000;
       }
       case RETRO_MEMORY_SYSTEM_RAM:
          if (system_hw == SYSTEM_SMS || system_hw == SYSTEM_SMS2 || system_hw == SYSTEM_GG || system_hw == SYSTEM_GGMS)
