@@ -1,9 +1,19 @@
 name: Package XCFramework
+
+# Builds and verifies the archive on every push and pull request. A merge to master
+# then releases it as the next patch version, five minutes after the last merge,
+# unless nothing that ships changed. Run it by hand with a version for a minor or
+# major release. https://github.com/Provenance-Emu/Core-Stella#build-and-release
 on:
   push:
     branches: [master]
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Tag to release (vMAJOR.MINOR.PATCH); leave empty to build only
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -13,3 +23,14 @@ jobs:
     uses: Provenance-Emu/Core-Stella/.github/workflows/build-core.yml@7b002b53f336aad00fb1cdd3ab9c70e885db5eab
     with:
       tooling-ref: 7b002b53f336aad00fb1cdd3ab9c70e885db5eab
+
+  release:
+    needs: package
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/master') || inputs.version != '' }}
+    uses: Provenance-Emu/Core-Stella/.github/workflows/release-core.yml@a9b24699ae27db525e6571e15a2c4fba917bcf73
+    permissions:
+      contents: write
+    with:
+      tooling-ref: a9b24699ae27db525e6571e15a2c4fba917bcf73
+      version: ${{ inputs.version }}
+      settle-minutes: 5
