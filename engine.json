@@ -87,6 +87,7 @@
     "provenance/include/genesisplus_config.h"
   ],
   "includes": [
+    "provenance/include",
     "provenance/libretro",
     "provenance/other",
     "Genesis-Plus-GX/core",
@@ -180,6 +181,12 @@
       [
         "<libchdr/chdconfig.h>",
         "\"chdconfig.h\""
+      ]
+    ],
+    "libgenesisplus/types.h": [
+      [
+        "#define _TYPES_H_",
+        "#define _TYPES_H_\n#include \"genesisplus_config.h\""
       ]
     ]
   },
