@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Core-Gen-Plus-GX",
-    platforms: [.iOS(.v17), .tvOS(.v17), .macOS(.v14), .macCatalyst(.v17), .visionOS(.v1), .watchOS("9.3")],
+    platforms: [.iOS(.v17), .tvOS(.v17), .macOS(.v14), .macCatalyst(.v17), .visionOS(.v1), .watchOS(.v9)],
     products: [.library(name: "libgenesisplus", targets: ["libgenesisplus"])],
     targets: [
         .binaryTarget(

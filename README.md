@@ -56,13 +56,19 @@ The build and release tooling is shared with
 pinned in `.github/workflows/package.yml`.
 
 1. Update the submodule and `engine.json` together.
-2. **Package XCFramework** builds every slice, links the test program for every
-   architecture, runs it on macOS, and runs it again as a SwiftPM consumer.
-   Download the `xcframework` artifact.
-3. Point `Package.swift` at the new versioned URL and checksum, commit, and
-   push the version tag.
-4. Run Core-Stella's `scripts/publish-binary.sh Provenance-Emu/Core-Gen-Plus-GX
-   TAG ARTIFACT_DIRECTORY` to publish the release.
+2. Merge to `master`. **Package XCFramework** builds every slice, links the
+   test program for every architecture, runs it on macOS and again as a SwiftPM
+   consumer, then releases that exact ZIP as the next patch version.
+
+The release waits five minutes after the merge; a second merge in that time
+cancels it and releases both together. A merge that changes only CI, docs or
+`smoke/` releases nothing. For a minor or major version, run **Package
+XCFramework** by hand with the tag (`vMAJOR.MINOR.PATCH`); later merges count
+up from it. The first release, v0.1.0, needs this once.
+
+The release commit points `Package.swift` at the new archive and carries the
+tag. It sits on no branch, so `Package.swift` on `master` keeps naming an older
+release; depend on a version tag, not on the branch.
 
 ## License
 
