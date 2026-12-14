@@ -3,7 +3,7 @@ name: Package XCFramework
 # Builds and verifies the archive on every push and pull request. A merge to master
 # then releases it as the next patch version, five minutes after the last merge,
 # unless nothing that ships changed. Run it by hand with a version for a minor or
-# major release. https://github.com/Provenance-Emu/Core-Stella#build-and-release
+# major release. https://github.com/Provenance-Emu/.github/tree/main/scripts/core
 on:
   push:
     branches: [master]
