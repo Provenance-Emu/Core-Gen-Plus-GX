@@ -9,7 +9,7 @@ let package = Package(
         .binaryTarget(
             name: "libgenesisplus",
             url: "https://github.com/Provenance-Emu/Core-Gen-Plus-GX/releases/download/v0.1.0/libgenesisplus.xcframework.zip",
-            checksum: "7ddb9ba96ec40fb815aed3bff1c66f60bd54d178ab8956c4c877e953ec3822f6"
+            checksum: "6215e3a27cf2a5691bcbf697806c83d3892e910144cb8818d366e99fc5e67e63"
         )
     ]
 )
